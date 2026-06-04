@@ -1,5 +1,4 @@
 import re
-import sys
 
 # ANSI Escape Terminal Colors for Highlighting
 RED_BG = "\033[41m\033[37m"
@@ -11,13 +10,18 @@ EMAIL_PATTERN = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
 PHONE_PATTERN = r'\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b'
 IP_PATTERN = r'\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b'
 
-def highlight_and_scrub(raw_text, colorize=True):
-    """Scans text, highlights or replaces sensitive items."""
+def highlight_and_scrub(raw_text, mask_style="SENSITIVE", colorize=True):
+    """Scans text, highlights or replaces sensitive items based on custom style choice."""
     processed = raw_text
     
-    email_mask = f"{RED_BG}[SENSITIVE DATA: EMAIL]{RESET}" if colorize else "[SENSITIVE DATA: EMAIL]"
-    phone_mask = f"{RED_BG}[SENSITIVE DATA: PHONE]{RESET}" if colorize else "[SENSITIVE DATA: PHONE]"
-    ip_mask = f"{RED_BG}[SENSITIVE DATA: IP]{RESET}" if colorize else "[SENSITIVE DATA: IP]"
+    # Dynamic token generator based on user preference
+    email_label = f"[{mask_style}: EMAIL]"
+    phone_label = f"[{mask_style}: PHONE]"
+    ip_label = f"[{mask_style}: IP]"
+    
+    email_mask = f"{RED_BG}{email_label}{RESET}" if colorize else email_label
+    phone_mask = f"{RED_BG}{phone_label}{RESET}" if colorize else phone_label
+    ip_mask = f"{RED_BG}{ip_label}{RESET}" if colorize else ip_label
     
     processed = re.sub(EMAIL_PATTERN, email_mask, processed)
     processed = re.sub(PHONE_PATTERN, phone_mask, processed)
@@ -27,7 +31,14 @@ def highlight_and_scrub(raw_text, colorize=True):
 
 def main():
     print(f"\n--- 🛡️ {GREEN}Universal Personal Privacy Scrub Engine{RESET} ---")
-    print("Paste any document text below. Press Enter, then press Ctrl+D to analyze:\n")
+    
+    # Prompt user for a custom redaction style tag
+    print(f"Configure Mask Label Style (e.g., REDACTED, HIDDEN, PRIVATE). Press Enter for default [SENSITIVE]:")
+    custom_tag = input().strip().upper()
+    if not custom_tag:
+        custom_tag = "SENSITIVE"
+        
+    print("\nPaste any document text below. Press Enter, then press Ctrl+D to analyze:\n")
     
     try:
         user_lines = []
@@ -41,16 +52,14 @@ def main():
         raw_document = "Contact: john.doe@gmail.com or 555-867-5309 at IP 192.168.1.1"
         print("\n[!] Running default privacy demo profile...")
 
-    print(f"\n{GREEN}=== SCANNED ANALYSIS RESULTS ==={RESET}")
+    print(f"\n{GREEN}=== SCANNED ANALYSIS RESULTS (Tag Style: {custom_tag}) ==={RESET}")
     print("-" * 75)
     
-    # 1. Generate colorized version for terminal display
-    clean_terminal = highlight_and_scrub(raw_document, colorize=True)
+    clean_terminal = highlight_and_scrub(raw_document, mask_style=custom_tag, colorize=True)
     print(clean_terminal)
     print("-" * 75)
     
-    # 2. Generate flat version and export it to a local text file
-    clean_file_text = highlight_and_scrub(raw_document, colorize=False)
+    clean_file_text = highlight_and_scrub(raw_document, mask_style=custom_tag, colorize=False)
     with open("clean_output.txt", "w") as f:
         f.write(clean_file_text)
         
